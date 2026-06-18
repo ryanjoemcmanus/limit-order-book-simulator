@@ -10,4 +10,7 @@ build/
 dist/
 outputs/*.tmp
 outputs/figures/*.png
+!outputs/figures/imbalance_vs_future_return.png
+!outputs/figures/strategy_comparison_total_pnl.png
+!outputs/figures/market_maker_inventory.png
 outputs/tables/*.csv

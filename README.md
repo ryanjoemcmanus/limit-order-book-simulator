@@ -1,90 +1,153 @@
 # Limit Order Book Simulator & Market-Making Research
 
-## Overview
+An event-driven Python research project that builds a price-time-priority limit order book and uses synthetic fixed-seed order flow to study imbalance signals, execution costs, market making, adverse selection, PnL attribution, stylized facts, and ETF premium/NAV convergence.
 
-This project is a Python market microstructure research lab. It starts with a price-time-priority limit order book simulator and extends into spread-crossing signal research, passive market making, inventory-aware quoting, adverse selection analysis, PnL attribution, stylized facts validation, and a synthetic ETF premium/NAV arbitrage experiment.
-
-The core research question:
-
-> A predictive signal is not automatically a profitable trading strategy. Execution, transaction costs, inventory, spread capture, and adverse selection determine whether a signal becomes tradable edge.
+All reported results come from synthetic simulations with fixed random seeds. They are intended for market microstructure research and engineering demonstration only, not live trading or profitability claims.
 
 ## Key Results
 
-- Built a price-time-priority matching engine supporting limit orders, market
-  orders, cancellations, partial fills, FIFO execution, depth tracking, and
-  complete trade histories.
-- Increased the correlation between top-of-book imbalance and future synthetic
-  midprice returns from approximately `0.08` in the balanced regime to
-  approximately `0.31` under directional order-flow conditions.
-- Demonstrated that a predictive imbalance signal can remain unprofitable when
-  implemented through naive spread crossing after transaction costs.
-- Compared spread-crossing, passive market-making, and inventory-aware quoting
-  using net PnL, drawdown, fill count, inventory exposure, spread capture, and
-  adverse-selection metrics.
-- Extended the simulator with a synthetic ETF premium/NAV convergence strategy
-  and stylized-facts validation across multiple market regimes.
+Using `seed=42`, the top-of-book imbalance signal showed positive correlation with future midprice returns across 20,000 synthetic events. Correlation increased from `0.082` at a 1-event horizon to `0.206` at 10 events and `0.313` at 50 events, with about `59.6%` prediction coverage.
 
-> All reported results are generated from synthetic data with fixed random
-> seeds and should be interpreted as controlled research experiments rather
-> than estimates of live trading performance.
+The same signal was not enough to make aggressive trading profitable. In the balanced-regime strategy comparison, the spread-crossing imbalance baseline produced `-149.01` net PnL after `68.01` transaction costs across `68` trades.
 
-## Why this project matters for quantitative trading
+Passive market making earned `130.40` synthetic PnL across `274` fills, but carried high inventory risk with `782.38` average absolute inventory and `1,000` max absolute inventory. The inventory-aware imbalance market maker earned `124.15` synthetic PnL across `467` fills while reducing max drawdown from `-27.60` to `-3.85`, max absolute inventory from `1,000` to `310`, and adverse-selection cost from `52.85` to `6.62`.
 
-Electronic market making is about liquidity provision under uncertainty. A market maker earns the bid-ask spread only if spread capture is not overwhelmed by adverse selection, execution costs, inventory risk, and market impact. This project connects order flow, short-horizon prediction, inventory control, PnL attribution, and ETF trading concepts in a local synthetic research environment.
+The inventory-aware market maker's PnL attribution reported `225.30` spread capture, `6.62` adverse-selection cost, `92.79` average absolute inventory, `310` max absolute inventory, and `-130` ending inventory. The synthetic ETF premium/NAV strategy ended with `44.30` PnL across `649` trades, `7.09` transaction costs, and `-1.50` max drawdown.
 
-## Market microstructure background
+The stylized-facts validator passed `6` of `7` fixed-seed checks. The failed check was the directional-regime imbalance-correlation test, which is retained as an explicit simulator limitation rather than hidden.
 
-A limit order book stores outstanding buy and sell interest. The best bid is the highest resting buy price. The best ask is the lowest resting sell price. The spread is best ask minus best bid, and the midprice is the average of best bid and best ask. Market orders consume liquidity, limit orders provide liquidity, and cancellations remove liquidity.
+## Research Outputs
 
-## Original Finding
+The README includes the three most useful generated figures for project review. They are produced by `python scripts/generate_report_outputs.py` and saved under `outputs/figures/`.
 
-The original imbalance experiment showed positive correlation between top-of-book imbalance and future midprice returns in the synthetic market. The naive spread-crossing strategy still lost after costs in the default balanced regime. That motivated the market-making extension: instead of always crossing the spread, compare passive quoting strategies that try to earn spread while managing inventory and adverse selection.
+| Figure | What it shows |
+|---|---|
+| `imbalance_vs_future_return.png` | Relationship between top-of-book imbalance and future returns. |
+| `strategy_comparison_total_pnl.png` | Net result of spread-crossing, passive quoting, and inventory-aware quoting. |
+| `market_maker_inventory.png` | Inventory path for the inventory-aware market maker. |
+
+## Overview
+
+The core research question is whether a predictive order-book signal can become tradable edge after execution costs, spread capture, inventory risk, and adverse selection are included.
+
+The project starts with a working limit order book, then layers in order-flow simulation, imbalance features, directional spread-crossing, passive market making, inventory-aware quoting, adverse-selection diagnostics, PnL attribution, stylized-facts validation, and a synthetic ETF premium/NAV experiment.
+
+## Strategy Comparison
+
+The main comparison uses the balanced synthetic regime with 20,000 events and `seed=42`.
+
+| Strategy | Net PnL | Gross PnL | Costs | Trades/Fills | Sharpe | Max Drawdown | Avg Abs Inventory | Max Abs Inventory | Spread Capture | Adverse Selection Cost | Final Inventory |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Spread-Crossing Imbalance | -149.01 | -81.00 | 68.01 | 68 | 0.023 | -149.01 | 972.60 | 1,000 | 0.00 | 0.00 | -1,000 |
+| Passive Market Maker | 130.40 | 130.40 | 0.00 | 274 | 0.006 | -27.60 | 782.38 | 1,000 | 129.45 | 52.85 | 880 |
+| Inventory-Aware Imbalance Market Maker | 124.15 | 124.15 | 0.00 | 467 | 0.038 | -3.85 | 92.79 | 310 | 225.30 | 6.62 | -130 |
+
+![Strategy comparison total PnL](outputs/figures/strategy_comparison_total_pnl.png)
+
+The important finding is not that one strategy always dominates. The imbalance signal predicts short-horizon synthetic returns, but crossing the spread loses after costs. Passive quoting captures spread but accumulates large inventory exposure. The inventory-aware variant sacrifices a small amount of total PnL in this run while sharply reducing drawdown, inventory concentration, and measured adverse selection.
 
 ## Limit Order Book Mechanics
 
-`LimitOrderBook` supports limit buys, limit sells, market buys, market sells, cancellations, partial fills, full fills, FIFO priority at each price level, best bid/ask tracking, depth, snapshots, and trade history. Each trade records the aggressor side, fill price, quantity, resting order id, and incoming order id.
+`LimitOrderBook` implements price-time priority with FIFO ordering at each price level. It supports limit buys, limit sells, market buys, market sells, cancellations, partial fills, full fills, best bid/ask tracking, midprice and spread calculation, depth snapshots, and trade history.
 
-## Order Imbalance Signal
+Each trade records the aggressor side, fill price, quantity, resting order id, incoming order id, and timestamp. This makes the simulator usable for both market-order execution tests and passive quoting experiments.
+
+## Order Imbalance
+
+Order imbalance is computed as:
 
 ```text
 Order Imbalance = (Bid Volume - Ask Volume) / (Bid Volume + Ask Volume)
 ```
 
-Positive imbalance means more visible bid-side liquidity. Negative imbalance means more visible ask-side liquidity. Large imbalance may indicate short-horizon pressure on the midprice, but it still must be evaluated after realistic execution assumptions.
+Positive imbalance means visible bid-side depth is larger than visible ask-side depth. Negative imbalance means the opposite. The project measures whether this top-of-book pressure predicts future midprice returns over horizons of 1, 5, 10, and 50 events, then tests whether the signal survives realistic trading assumptions.
 
-## Spread-Crossing Strategy
+![Order imbalance vs future return](outputs/figures/imbalance_vs_future_return.png)
 
-`OrderImbalanceStrategy` buys at the best ask when imbalance is strongly positive and sells at the best bid when imbalance is strongly negative. The backtester applies transaction costs and inventory limits. This is intentionally simple and acts as the baseline.
+## Execution Strategies
 
-## Passive Market Making
+`OrderImbalanceStrategy` is the aggressive baseline. It buys at the best ask when imbalance is strongly positive and sells at the best bid when imbalance is strongly negative. The backtester applies transaction costs, position limits, mark-to-market equity, realized PnL, drawdown, win rate, and inventory metrics.
 
-`InventoryAwareMarketMaker` can run with imbalance and inventory skew disabled to quote passively on both sides around the midprice. This strategy tries to capture spread instead of crossing it, but it can be picked off when future prices move against its fills.
-
-## Inventory-Aware Quoting
-
-The inventory-aware version shifts a reservation price using a simple heuristic:
+`InventoryAwareMarketMaker` posts passive bid and ask quotes around the midprice. With inventory and imbalance skew disabled, it acts as a passive market maker. With both enabled, it shifts a simple reservation price:
 
 ```text
 reservation_price = midprice - inventory_adjustment + imbalance_adjustment
 ```
 
-Long inventory lowers the reservation price, making asks more aggressive and bids less aggressive. Short inventory raises it. Positive imbalance raises quotes; negative imbalance lowers them. This is a simplified inventory-aware quoting heuristic inspired by core market-making ideas, not a full Avellaneda-Stoikov implementation.
+Long inventory lowers the reservation price to encourage selling and discourage buying. Short inventory raises it. Positive imbalance raises quotes and negative imbalance lowers quotes. This is a simplified inventory-aware quoting heuristic inspired by market-making theory, not a full Avellaneda-Stoikov implementation.
+
+![Inventory-aware market-maker inventory](outputs/figures/market_maker_inventory.png)
 
 ## Adverse Selection
 
-Adverse selection occurs when a market maker gets filled just before the market moves against the position. This project measures fill quality by comparing fill prices to future midprices across horizons 1, 5, 10, and 50. A buy fill is adverse when future midprice is below the fill price; a sell fill is adverse when future midprice is above the fill price.
+Adverse selection is measured by comparing each market-maker fill price to future midprices at horizons 1, 5, 10, and 50. A buy fill is adverse when the future midprice falls below the fill price. A sell fill is adverse when the future midprice rises above the fill price.
+
+In the fixed-seed market-making run, the inventory-aware strategy reduced the adverse-selection cost reported in the strategy table to `6.62`, compared with `52.85` for the passive market maker.
 
 ## PnL Attribution
 
-The project separates or approximates spread capture, inventory PnL, adverse selection cost, transaction costs, and net PnL. The attribution is deliberately approximate because this is a synthetic educational simulator, but it makes the trade-offs visible.
+The project decomposes market-making results into gross PnL, net PnL, spread capture, inventory mark-to-market, transaction costs, adverse-selection proxy, number of fills, average inventory, max inventory, ending inventory, and an inventory penalty proxy.
 
-## Stylized Facts Validation
+The attribution is approximate because the simulator is synthetic and intentionally compact. It is still useful because it separates "made money" from why the strategy made or lost money.
 
-`validate_stylized_facts` checks whether the synthetic regimes behave as expected: high-volatility return variance, low-liquidity spreads, directional drift under buy/sell pressure, cost drag, imbalance predictiveness, and inventory risk. Failed checks are retained because simulator limitations are part of honest model validation.
+## Stylized Facts
+
+`validate_stylized_facts` checks whether the synthetic regimes behave as intended. The fixed-seed validation passed checks for higher volatility variance, wider low-liquidity spreads, buy-pressure drift, sell-pressure drift, transaction-cost drag, and inventory risk. The directional-regime imbalance-correlation check failed with a measured 10-event correlation of `-0.116`, which is documented as a limitation of the current synthetic generator.
 
 ## Synthetic ETF Premium/NAV Arbitrage
 
-The ETF module simulates five synthetic underlying assets, computes a weighted synthetic NAV, creates a noisy ETF midprice, and backtests a premium/discount convergence strategy. It connects the simulator to ETF premium/NAV concepts but is not a production ETF arbitrage model.
+The ETF module simulates five synthetic underlying assets, computes a weighted NAV, creates a noisy ETF midprice, and backtests a premium/discount convergence strategy. The fixed-seed run produced `44.30` final PnL across `649` trades with `7.09` transaction costs.
+
+This is a toy ETF research extension, not a production ETF arbitrage system. It shows how NAV, premium/discount, threshold-based execution, transaction costs, and mark-to-market PnL can be wired into the same research workflow.
+
+## Installation
+
+```bash
+python -m pip install -e .
+```
+
+For development and testing:
+
+```bash
+python -m pip install -e ".[dev]"
+```
+
+## Usage
+
+Generate every table and figure used by the README:
+
+```bash
+python scripts/generate_report_outputs.py --verbose
+```
+
+Run individual experiments:
+
+```bash
+python scripts/run_order_book_demo.py --verbose
+python scripts/run_simulation.py --verbose
+python scripts/run_imbalance_experiment.py --verbose
+python scripts/run_market_making_experiment.py --verbose
+python scripts/run_stylized_facts_validation.py --verbose
+python scripts/run_etf_arbitrage_experiment.py --verbose
+```
+
+Outputs are written to `outputs/tables/` and `outputs/figures/`.
+
+## Testing
+
+Run the full test suite with:
+
+```bash
+python -m pytest
+```
+
+The suite currently contains 41 tests. It covers order insertion, cancellation, best bid/ask, spread, midprice, market-order matching, crossing limit orders, partial fills, FIFO priority, imbalance feature formulas, future returns, signal generation, position limits, transaction costs, equity updates, missing quote handling, market-maker quote validity, inventory skew, imbalance skew, max inventory controls, stale quote cancellation, market-making backtest state, adverse-selection summaries, PnL-attribution keys, experiment output schemas, ETF NAV/premium/backtest fields, and stylized-facts output schema.
+
+Latest local verification:
+
+```text
+41 passed
+```
 
 ## Repository Structure
 
@@ -93,103 +156,26 @@ limit-order-book-simulator/
 |-- src/lob_simulator/
 |   |-- order_book.py
 |   |-- order_flow.py
+|   |-- features.py
 |   |-- strategy.py
+|   |-- backtest.py
 |   |-- market_maker.py
 |   |-- market_making_backtest.py
 |   |-- adverse_selection.py
 |   |-- pnl_attribution.py
 |   |-- stylized_facts.py
-|   `-- etf_arbitrage.py
+|   |-- etf_arbitrage.py
+|   `-- plotting.py
 |-- scripts/
 |-- tests/
 |-- outputs/
 `-- notebooks/
 ```
 
-## Installation
-
-```bash
-python -m pip install -e .
-```
-
-For development:
-
-```bash
-python -m pip install -e ".[dev]"
-```
-
-## Usage
-
-Run tests:
-
-```bash
-python -m pytest
-```
-
-Generate outputs:
-
-```bash
-python scripts/generate_report_outputs.py
-```
-
-Run individual experiments:
-
-```bash
-python scripts/run_order_book_demo.py
-python scripts/run_simulation.py
-python scripts/run_imbalance_experiment.py
-python scripts/run_market_making_experiment.py
-python scripts/run_stylized_facts_validation.py
-python scripts/run_etf_arbitrage_experiment.py
-```
-
-Scripts are quiet by default and write outputs to `outputs/tables/` and `outputs/figures/`. Add `--verbose` for compact console summaries.
-
-## Strategy Comparison
-
-The experiments compare three execution approaches:
-
-| Strategy | Execution Style | Main Objective |
-|---|---|---|
-| Spread Crossing | Aggressive | Trade directly on the imbalance signal |
-| Passive Market Maker | Passive | Capture bid-ask spread |
-| Inventory-Aware Market Maker | Passive and skewed | Capture spread while controlling inventory |
-
-The generated comparison includes:
-
-- Net and gross PnL
-- Transaction costs
-- Sharpe ratio
-- Maximum drawdown
-- Fill count
-- Average and maximum inventory
-- Estimated spread capture
-- Estimated adverse-selection cost
-- Final inventory
-
-The central result is that signal predictiveness alone is insufficient. A
-strategy must also overcome spread costs, adverse selection, transaction costs,
-and inventory risk.
-
 ## Limitations
 
-- Synthetic order flow
-- Simplified fill model
-- Simplified queue position
-- No latency model
-- No real exchange data
-- Approximate PnL attribution
-- Simplified ETF NAV model
-- Not production trading software
+The simulator uses synthetic order flow, simplified queue position, no latency model, simplified market impact, no real exchange data, approximate PnL attribution, no calibration to live market data, and a simplified ETF NAV model. Current results should be read as reproducible research outputs from a controlled synthetic environment.
 
-## Future Extensions
+## Future Work
 
-- Real LOBSTER or crypto order book data
-- Hawkes process order arrivals
-- Full Avellaneda-Stoikov quoting model
-- Queue position modeling
-- Latency and slippage model
-- Reinforcement learning market maker
-- Real ETF constituent/NAV data
-- Cross-asset arbitrage
-- Calibration to empirical stylized facts
+Natural extensions include real LOBSTER or crypto order-book data, Hawkes-process order arrivals, a full Avellaneda-Stoikov model, explicit queue-position modeling, latency and slippage, empirical calibration of synthetic regimes, real ETF constituent/NAV data, cross-asset arbitrage, and reinforcement-learning market-making experiments.
