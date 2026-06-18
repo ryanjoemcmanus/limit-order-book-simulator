@@ -1,4 +1,4 @@
-# Limit Order Book Simulator and Market-Making Research Lab
+# Limit Order Book Simulator & Market-Making Research
 
 ## Overview
 
@@ -7,6 +7,26 @@ This project is a Python market microstructure research lab. It starts with a pr
 The core research question:
 
 > A predictive signal is not automatically a profitable trading strategy. Execution, transaction costs, inventory, spread capture, and adverse selection determine whether a signal becomes tradable edge.
+
+## Key Results
+
+- Built a price-time-priority matching engine supporting limit orders, market
+  orders, cancellations, partial fills, FIFO execution, depth tracking, and
+  complete trade histories.
+- Increased the correlation between top-of-book imbalance and future synthetic
+  midprice returns from approximately `0.08` in the balanced regime to
+  approximately `0.31` under directional order-flow conditions.
+- Demonstrated that a predictive imbalance signal can remain unprofitable when
+  implemented through naive spread crossing after transaction costs.
+- Compared spread-crossing, passive market-making, and inventory-aware quoting
+  using net PnL, drawdown, fill count, inventory exposure, spread capture, and
+  adverse-selection metrics.
+- Extended the simulator with a synthetic ETF premium/NAV convergence strategy
+  and stylized-facts validation across multiple market regimes.
+
+> All reported results are generated from synthetic data with fixed random
+> seeds and should be interpreted as controlled research experiments rather
+> than estimates of live trading performance.
 
 ## Why this project matters for quantitative trading
 
@@ -125,9 +145,31 @@ python scripts/run_etf_arbitrage_experiment.py
 
 Scripts are quiet by default and write outputs to `outputs/tables/` and `outputs/figures/`. Add `--verbose` for compact console summaries.
 
-## Example Results
+## Strategy Comparison
 
-The strategy comparison table reports total PnL, gross PnL, costs, fill counts, Sharpe ratio, drawdown, inventory, spread capture, adverse selection, and final inventory for spread-crossing, passive market making, and imbalance-skewed market making. Results are generated from synthetic data with fixed random seeds.
+The experiments compare three execution approaches:
+
+| Strategy | Execution Style | Main Objective |
+|---|---|---|
+| Spread Crossing | Aggressive | Trade directly on the imbalance signal |
+| Passive Market Maker | Passive | Capture bid-ask spread |
+| Inventory-Aware Market Maker | Passive and skewed | Capture spread while controlling inventory |
+
+The generated comparison includes:
+
+- Net and gross PnL
+- Transaction costs
+- Sharpe ratio
+- Maximum drawdown
+- Fill count
+- Average and maximum inventory
+- Estimated spread capture
+- Estimated adverse-selection cost
+- Final inventory
+
+The central result is that signal predictiveness alone is insufficient. A
+strategy must also overcome spread costs, adverse selection, transaction costs,
+and inventory risk.
 
 ## Limitations
 
