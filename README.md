@@ -1,8 +1,16 @@
 # Limit Order Book Simulator & Market-Making Research
 
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-41%20passed-2ea44f)
+![Project type](https://img.shields.io/badge/project%20type-market%20microstructure-6f42c1)
+
 An event-driven Python research project that builds a price-time-priority limit order book and uses synthetic fixed-seed order flow to study imbalance signals, execution costs, market making, adverse selection, PnL attribution, stylized facts, and ETF premium/NAV convergence.
 
 All reported results come from synthetic simulations with fixed random seeds. They are intended for market microstructure research and engineering demonstration only, not live trading or profitability claims.
+
+## Why this matters for quant trading
+
+This project demonstrates limit order book mechanics, order-flow simulation, market signals, execution costs, and backtesting. It also studies adverse selection, inventory-aware market making, and PnL attribution using synthetic, reproducible experiments rather than live-trading claims.
 
 ## Key Results
 
